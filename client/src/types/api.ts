@@ -35,3 +35,52 @@ export type LoginRequest = { email: string; password: string };
 
 /** POST /auth/login and POST /auth/refresh → data */
 export type AuthSession = { accessToken: string; user: User };
+
+// ── Catalog ─────────────────────────────────────────────
+export type PageMeta = { page: number; limit: number; total: number };
+
+export type Category = { id: string; name: string };
+
+/** POST /categories and PATCH /categories/:id body */
+export type CategoryRequest = { name: string };
+
+export type Product = {
+  id: string;
+  name: string;
+  sku: string;
+  barcode: string | null;
+  categoryId: string | null;
+  /** Integer cents. */
+  priceCents: number;
+  stockQty: number;
+  /** false = archived (soft-deleted). */
+  isActive: boolean;
+};
+
+/** GET /products query */
+export type ProductListQuery = {
+  q?: string;
+  categoryId?: string;
+  page?: number;
+  limit?: number;
+  /** Admin only. */
+  includeArchived?: boolean;
+};
+
+/** POST /products body */
+export type CreateProductRequest = {
+  name: string;
+  sku: string;
+  barcode?: string | null;
+  categoryId?: string | null;
+  priceCents: number;
+  stockQty?: number;
+};
+
+/** PATCH /products/:id body (non-empty). Stock goes through /stock. */
+export type UpdateProductRequest = Partial<Omit<CreateProductRequest, 'stockQty'>> & {
+  isActive?: boolean;
+};
+
+/** PATCH /products/:id/stock body */
+export type StockAdjustRequest = { delta: number };
