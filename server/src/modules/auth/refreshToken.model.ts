@@ -1,5 +1,7 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 
+export const REVOKE_REASONS = ['rotated', 'logout', 'reuse', 'user_inactive'] as const;
+
 /**
  * One row per issued refresh token. Only the SHA-256 hash is stored.
  * `family` groups a login session's rotation chain for reuse detection (ADR 0002).
@@ -11,6 +13,8 @@ const refreshTokenSchema = new Schema(
     family: { type: String, required: true },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
+    /** `rotated` tokens get a short grace window for parallel refreshes; others never do. */
+    revokedReason: { type: String, enum: REVOKE_REASONS, default: null },
   },
   { timestamps: true },
 );

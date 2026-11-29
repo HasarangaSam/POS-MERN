@@ -53,7 +53,10 @@ export async function login({ email, password }: LoginBody): Promise<AuthResult>
 }
 
 async function revokeFamily(family: string, userId: Types.ObjectId): Promise<void> {
-  await RefreshTokenModel.updateMany({ family, revokedAt: null }, { revokedAt: new Date() });
+  await RefreshTokenModel.updateMany(
+    { family, revokedAt: null },
+    { revokedAt: new Date(), revokedReason: 'reuse' },
+  );
   logger.warn(
     { family, userId: userId.toString() },
     'Refresh token reuse detected; family revoked',
@@ -70,17 +73,18 @@ export async function refresh(rawToken: unknown): Promise<AuthResult> {
   const now = new Date();
   const claimed = await RefreshTokenModel.findOneAndUpdate(
     { tokenHash, revokedAt: null, expiresAt: trusted({ $gt: now }) }, // server-built operator; sanitizeFilter is on
-    { revokedAt: now },
+    { revokedAt: now, revokedReason: 'rotated' },
   );
 
   if (!claimed) {
     const existing = await RefreshTokenModel.findOne({ tokenHash });
     if (existing?.revokedAt) {
-      // Just rotated by a concurrent request (e.g. a second tab): its replacement is alive and
-      // the browser already holds it. Not theft, so don't burn the family.
+      // Just rotated by a concurrent request (e.g. a second tab), whose replacement the browser
+      // holds or is about to. Not theft, so don't burn the family. Only `rotated` qualifies:
+      // a token revoked by logout, reuse or a disabled user never gets the grace window.
       const recentlyRotated =
-        now.getTime() - existing.revokedAt.getTime() < ROTATION_GRACE_MS &&
-        (await RefreshTokenModel.exists({ family: existing.family, revokedAt: null })) !== null;
+        existing.revokedReason === 'rotated' &&
+        now.getTime() - existing.revokedAt.getTime() < ROTATION_GRACE_MS;
       if (recentlyRotated) throw new RefreshRaceError();
       await revokeFamily(existing.family, existing.userId);
     }
@@ -89,7 +93,10 @@ export async function refresh(rawToken: unknown): Promise<AuthResult> {
 
   const user = await UserModel.findById(claimed.userId);
   if (!user || !user.isActive) {
-    await RefreshTokenModel.updateMany({ family: claimed.family }, { revokedAt: now });
+    await RefreshTokenModel.updateMany(
+      { family: claimed.family },
+      { revokedAt: now, revokedReason: 'user_inactive' },
+    );
     throw AppError.unauthorized(INVALID_SESSION);
   }
   return issueTokens(user, claimed.family);
@@ -101,7 +108,7 @@ export async function logout(rawToken: unknown): Promise<void> {
   if (!parsed.success) return;
   await RefreshTokenModel.updateOne(
     { tokenHash: hashToken(parsed.data), revokedAt: null },
-    { revokedAt: new Date() },
+    { revokedAt: new Date(), revokedReason: 'logout' },
   );
 }
 

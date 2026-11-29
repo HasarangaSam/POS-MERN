@@ -174,6 +174,28 @@ describe('POST /auth/refresh', () => {
     expect(next.status).toBe(200);
   });
 
+  it('grants the race grace even before the winner has stored its replacement', async () => {
+    await createUser();
+    const rt1 = getRefreshCookie(await login());
+    // Winner has claimed (rotated) the token but not yet inserted the new one.
+    await RefreshTokenModel.updateMany({}, { revokedAt: new Date(), revokedReason: 'rotated' });
+
+    const loser = await request(app).post('/api/v1/auth/refresh').set('Cookie', `rt=${rt1}`);
+    expect(loser.status).toBe(401);
+    expect(loser.headers['set-cookie']).toBeUndefined();
+    expect(await RefreshTokenModel.countDocuments({ revokedReason: 'reuse' })).toBe(0);
+  });
+
+  it('gives no grace to a token revoked by logout', async () => {
+    await createUser();
+    const rt = getRefreshCookie(await login());
+    await request(app).post('/api/v1/auth/logout').set('Cookie', `rt=${rt}`);
+
+    const res = await request(app).post('/api/v1/auth/refresh').set('Cookie', `rt=${rt}`);
+    expect(res.status).toBe(401);
+    expect((res.headers['set-cookie'] as unknown as string[]).join(';')).toMatch(/rt=;/);
+  });
+
   it('does not touch other sessions of the same user on reuse', async () => {
     await createUser();
     const tillA = getRefreshCookie(await login());
