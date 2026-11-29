@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import { logger } from './lib/logger';
 import { errorHandler, notFound } from './middleware/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
 
 export function createApp() {
   const app = express();
@@ -32,7 +33,7 @@ export function createApp() {
   api.get('/health', (_req, res) => {
     res.json({ data: { status: 'ok' } });
   });
-  // Feature routers are mounted here, e.g. api.use('/auth', authRouter);
+  api.use('/auth', authRouter);
 
   app.use('/api/v1', api);
   app.use(notFound);

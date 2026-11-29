@@ -10,6 +10,7 @@ export const logger = pino({
       'res.headers["set-cookie"]',
       '*.password',
       '*.accessToken',
+      '*.refreshToken',
     ],
     censor: '[redacted]',
   },
