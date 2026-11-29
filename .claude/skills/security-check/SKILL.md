@@ -18,7 +18,7 @@ Review `git diff main...HEAD`, reading only the changed files. Report each findi
 - [ ] Passwords use argon2id. Login errors are generic ("Invalid email or password").
 - [ ] JWT is verified with the explicit algorithm `HS256`. The secret comes from `env`. The access TTL is ≤ 15 minutes.
 - [ ] Refresh tokens are stored hashed (SHA-256), rotated on use, and reuse revokes the family. The cookie is `httpOnly`, `secure` in prod, `sameSite: 'strict'`, `path: '/api/v1/auth'`.
-- [ ] `authLimiter` is applied to `/auth/login` and `/auth/refresh`.
+- [ ] `loginLimiter` is applied to `/auth/login`, and `refreshLimiter` to `/auth/refresh` and `/auth/logout`.
 - [ ] Responses never include `passwordHash`, token hashes or stack traces (in prod).
 - [ ] Logs contain no passwords, tokens or cookies (the logger redacts them, and nobody logs whole `req.body`).
 - [ ] No new secrets in code. New env vars are added to `env.ts` (validated) and `.env.example`.

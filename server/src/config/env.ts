@@ -5,7 +5,21 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().startsWith('mongodb'),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
-  ACCESS_TOKEN_TTL: z.string().default('15m'),
+  /** Accepts `900`, `30s`, `15m`, `1h`, `1d`; parsed to seconds. */
+  ACCESS_TOKEN_TTL: z
+    .string()
+    .default('15m')
+    .transform((v, ctx) => {
+      const match = /^(\d+)([smhd]?)$/.exec(v.trim());
+      if (!match) {
+        ctx.addIssue({ code: 'custom', message: 'Use a duration like 900, 15m, 1h' });
+        return z.NEVER;
+      }
+      const unit = { '': 1, s: 1, m: 60, h: 3600, d: 86_400 }[
+        match[2] as '' | 's' | 'm' | 'h' | 'd'
+      ];
+      return Number(match[1]) * unit;
+    }),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   CORS_ORIGINS: z
     .string()
