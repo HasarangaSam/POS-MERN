@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card } from '@/components/ui';
+import { Link } from 'react-router';
+import { Button, Card, buttonClass } from '@/components/ui';
 import { logout } from '@/features/auth/authApi';
 import { useAuth } from '@/store/authStore';
 
@@ -26,9 +27,16 @@ export function HomePage() {
         <p className="mt-2 text-fg-muted">
           Signed in as {user?.email} ({user?.role}). The POS screen comes next.
         </p>
-        <Button variant="secondary" className="mt-6" loading={signingOut} onClick={onSignOut}>
-          Sign out
-        </Button>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {user?.role === 'admin' && (
+            <Link to="/catalog" className={buttonClass('primary', 'md')}>
+              Manage catalog
+            </Link>
+          )}
+          <Button variant="secondary" loading={signingOut} onClick={onSignOut}>
+            Sign out
+          </Button>
+        </div>
       </Card>
     </main>
   );

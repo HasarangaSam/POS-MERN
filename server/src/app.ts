@@ -7,6 +7,8 @@ import { env } from './config/env';
 import { logger } from './lib/logger';
 import { errorHandler, notFound } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { categoriesRouter } from './modules/categories/categories.routes';
+import { productsRouter } from './modules/products/products.routes';
 
 export function createApp() {
   const app = express();
@@ -34,6 +36,8 @@ export function createApp() {
     res.json({ data: { status: 'ok' } });
   });
   api.use('/auth', authRouter);
+  api.use('/categories', categoriesRouter);
+  api.use('/products', productsRouter);
 
   app.use('/api/v1', api);
   app.use(notFound);

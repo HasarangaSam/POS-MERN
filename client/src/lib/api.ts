@@ -1,5 +1,5 @@
 import axios, { AxiosError, type AxiosResponse } from 'axios';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/store/authStore';
 import type { ApiErrorBody, AuthSession } from '@/types/api';
 
@@ -89,7 +89,43 @@ export function unwrap<T>(res: AxiosResponse<{ data: T }>): T {
   return res.data.data;
 }
 
-// The `useApi` read hook is added with the first data screen (catalog).
+type DepValue = string | number | boolean | null | undefined;
+
+/**
+ * Read hook: runs `fn` on mount and whenever `deps` change (primitives only), or on `reload()`.
+ * Keeps the previous `data` while a new request is loading, so tables don't flash empty.
+ * Responses from superseded requests are ignored.
+ */
+export function useApi<T>(fn: () => Promise<T>, deps: readonly DepValue[]) {
+  const [nonce, setNonce] = useState(0);
+  const key = JSON.stringify([...deps, nonce]);
+  const [result, setResult] = useState<{
+    key: string | null;
+    data: T | undefined;
+    error: string | null;
+  }>({ key: null, data: undefined, error: null });
+
+  useEffect(() => {
+    let active = true;
+    fn().then(
+      (data) => {
+        if (active) setResult({ key, data, error: null });
+      },
+      (err: unknown) => {
+        if (active) setResult((r) => ({ key, data: r.data, error: getErrorMessage(err) }));
+      },
+    );
+    return () => {
+      active = false;
+    };
+    // `key` encodes every input; `fn` is a fresh closure each render by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const settled = result.key === key;
+  return { data: result.data, error: settled ? result.error : null, loading: !settled, reload };
+}
 
 /** Write hook: `run(args)` resolves with the result, or `undefined` on error (see `error`). */
 export function useMutation<A, T>(fn: (args: A) => Promise<T>) {

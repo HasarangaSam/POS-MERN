@@ -33,7 +33,7 @@ Prices always use `tabular-nums`.
 | Input / Select | `label`, `error`, `hint`; 40px height; error state uses danger border + message |
 | Card | `padding` sm/md/lg |
 | Badge | neutral · primary · success · warning · danger |
-| Modal | focus-trapped, Esc closes, `aria-modal` |
+| Modal | focus-trapped, Esc and backdrop click close, `aria-modal`; backdrop `bg-neutral-900/40` |
 | Table | sticky header, zebra off, row hover `surface-muted` |
 | Toast | success/error/info; auto-dismiss 4s; `role="status"` |
 | Kbd | keyboard hint chip |
