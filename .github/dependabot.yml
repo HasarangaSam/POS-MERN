@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly }
+    groups:
+      dev-deps: { dependency-type: development }
+  - package-ecosystem: npm
+    directory: /client
+    schedule: { interval: weekly }
+    groups:
+      dev-deps: { dependency-type: development }
+    ignore:
+      # Stay on React 18 / React Router 7 until we decide to move to React 19.
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/react*'
+        update-types: [version-update:semver-major]
+      - dependency-name: react-router
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
